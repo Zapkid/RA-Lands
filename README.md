@@ -40,7 +40,8 @@ parcel's status (For Sale, Under Contract, Sold) and optional financing terms.
 ### One-time Supabase setup (done by the client)
 
 1. Create a Supabase project.
-2. In the SQL editor, run `supabase/migrations/20261116000000_parcels_and_photos.sql`.
+2. In the SQL editor, run both files in `supabase/migrations`, in order: `20261116000000_parcels_and_photos.sql`,
+   then `20261206000000_listing_fees.sql` (adds document fee, monthly note fee, property tax and map link).
 3. **Authentication > Emails**: edit the **Magic Link** template so the email shows the code, e.g.
    `<p>Your sign-in code: <strong>{{ .Token }}</strong></p>`. (The default only has a link.)
 4. **Authentication > URL Configuration**: set the Site URL to the production domain and add
@@ -50,12 +51,21 @@ parcel's status (For Sale, Under Contract, Sold) and optional financing terms.
 6. Optional but recommended: set up custom SMTP in Supabase (Authentication > Emails) so sign-in codes are not
    limited by the built-in sender's low hourly cap.
 
+### Loading the first listings
+
+`supabase/seeds/golden-valley-209-11-005.sql` publishes APN 209-11-005 (2.06 acres, Golden Valley, AZ) as three
+listings, RA-1001 to RA-1003, using the photos in `public/listings/golden-valley-209-11-005`. Run it once in the
+SQL editor after the migrations (re-running does nothing). Edit, reorder, unpublish or delete them later in
+`/ra-admin`; replace the copies with real, different lots as they come in.
+
 ## Forms
 
 The consultation form, property inquiries and the Sell My Land form all post to `/api/contact`, which validates the
 input (honeypot field, length limits, header-injection safe, light per-IP throttle) and emails it through the
 SMTP2GO API. Nothing is stored. Set `SMTP2GO_API_KEY`, `CONTACT_FROM_EMAIL` (verified sender) and
-`CONTACT_TO_EMAIL` in Vercel. Replies go straight to the visitor (Reply-To).
+`CONTACT_TO_EMAIL` in Vercel. Everything (contact form, property inquiries, Sell Your Land, mailing-list signups)
+is delivered to `info@ralandinvestments.com` unless `CONTACT_TO_EMAIL` says otherwise; `CONTACT_FROM_EMAIL` must be an address
+on a sender domain verified in SMTP2GO (for example `noreply@ralandinvestments.com`). Replies go straight to the visitor (Reply-To).
 
 ## Good practices in place
 

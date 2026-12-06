@@ -57,6 +57,10 @@ type Draft = {
   monthly_payment: string;
   term_months: string;
   interest_rate: string;
+  doc_fee: string;
+  monthly_note_fee: string;
+  annual_property_tax: string;
+  map_url: string;
   photos: string[];
   sort_order: number;
 };
@@ -91,6 +95,10 @@ function toDraft(p: ParcelRow): Draft {
     monthly_payment: str(p.monthly_payment),
     term_months: str(p.term_months),
     interest_rate: str(p.interest_rate),
+    doc_fee: str(p.doc_fee),
+    monthly_note_fee: str(p.monthly_note_fee),
+    annual_property_tax: str(p.annual_property_tax),
+    map_url: p.map_url ?? "",
     photos: p.photos,
     sort_order: p.sort_order,
   };
@@ -122,6 +130,10 @@ function emptyDraft(sortOrder: number): Draft {
     monthly_payment: "",
     term_months: "",
     interest_rate: "",
+    doc_fee: "",
+    monthly_note_fee: "",
+    annual_property_tax: "",
+    map_url: "",
     photos: [],
     sort_order: sortOrder,
   };
@@ -217,6 +229,16 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
     const monthly = optionalNumber(draft.monthly_payment);
     const term = optionalNumber(draft.term_months);
     const apr = optionalNumber(draft.interest_rate);
+    const docFee = optionalNumber(draft.doc_fee);
+    const noteFee = optionalNumber(draft.monthly_note_fee);
+    const tax = optionalNumber(draft.annual_property_tax);
+    if ([docFee, noteFee, tax].some((n) => n !== null && (Number.isNaN(n) || n < 0))) {
+      return fail("Fees and property tax must be numbers of zero or more.");
+    }
+    const mapUrl = optional(draft.map_url);
+    if (mapUrl !== null && !/^https:\/\//i.test(mapUrl)) {
+      return fail("The Google Maps link must start with https://");
+    }
     if ([down, monthly, term, apr].some((n) => n !== null && Number.isNaN(n))) {
       return fail("Financing fields must be numbers.");
     }
@@ -255,6 +277,10 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
       monthly_payment: monthly,
       term_months: term,
       interest_rate: apr,
+      doc_fee: docFee,
+      monthly_note_fee: noteFee,
+      annual_property_tax: tax,
+      map_url: mapUrl,
       photos: draft.photos,
       sort_order: draft.sort_order,
     };
@@ -266,7 +292,7 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
       return fail(error.code === "23505" ? "Another listing already uses that code." : error.message);
     }
     if (removedPhotos.length) {
-      await supabase.storage.from(PARCEL_PHOTO_BUCKET).remove(removedPhotos);
+      await supabase.storage.from(PARCEL_PHOTO_BUCKET).remove(removedPhotos.filter((p) => !p.startsWith("/")));
     }
     await refresh();
     setBusy(null);
@@ -334,7 +360,8 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
     setBusy(p.id);
     const { error } = await supabase.from("parcels").delete().eq("id", p.id);
     if (error) return fail(error.message);
-    if (p.photos.length) await supabase.storage.from(PARCEL_PHOTO_BUCKET).remove(p.photos);
+    const stored = p.photos.filter((path) => !path.startsWith("/"));
+    if (stored.length) await supabase.storage.from(PARCEL_PHOTO_BUCKET).remove(stored);
     await refresh();
     setBusy(null);
     setMessage({ kind: "ok", text: `Deleted ${p.name}.` });
@@ -598,6 +625,8 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
                       max="36"
                       {...field("interest_rate")}
                     />
+                    <Input label="Document fee (USD)" type="number" step="0.01" min="0" {...field("doc_fee")} />
+                    <Input label="Monthly note fee (USD)" type="number" step="0.01" min="0" {...field("monthly_note_fee")} />
                     <div className="flex flex-col gap-1.5">
                       <Input label="Monthly payment (USD)" type="number" step="0.01" min="0" {...field("monthly_payment")} />
                       <button
@@ -630,6 +659,14 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
                     }
                   }}
                 />
+                <Input
+                  label="Google Maps link"
+                  wide
+                  hint="Optional. Share the lot from Google Maps and paste the link; shown as a map link on the property page"
+                  {...field("map_url")}
+                />
+                <Input label="Annual property tax (USD)" type="number" step="0.01" min="0" {...field("annual_property_tax")} />
+                <div />
                 <Input label="Latitude" type="number" step="any" {...field("latitude")} />
                 <Input label="Longitude" type="number" step="any" {...field("longitude")} />
               </Section>

@@ -10,6 +10,7 @@ import { container } from "@/components/ui";
 import { getParcelByCode, getPublishedParcels } from "@/lib/parcels-data";
 import {
   formatAcreage,
+  formatMoney,
   formatPrice,
   hasFinancing,
   parcelPath,
@@ -68,7 +69,16 @@ export default async function ParcelPage({ params }: Props) {
     ["Zoning", parcel.zoning],
     ["Utilities", parcel.utilities],
     ["Road access", parcel.road_access],
+    [
+      "Property tax (annual)",
+      parcel.annual_property_tax != null ? formatMoney(parcel.annual_property_tax) : null,
+    ],
   ];
+
+  const mapHref =
+    parcel.latitude != null && parcel.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${parcel.latitude},${parcel.longitude}`
+      : parcel.map_url;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -95,7 +105,7 @@ export default async function ParcelPage({ params }: Props) {
 
       <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
         <div>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-sand-soft">
+          <div className="relative aspect-video overflow-hidden rounded-xl bg-sand-soft">
             {cover ? (
               <Image
                 src={photoUrl(cover)}
@@ -112,7 +122,7 @@ export default async function ParcelPage({ params }: Props) {
           {rest.length > 0 ? (
             <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
               {rest.map((path, i) => (
-                <li key={path} className="relative aspect-[4/3] overflow-hidden rounded-lg bg-sand-soft">
+                <li key={path} className="relative aspect-video overflow-hidden rounded-lg bg-sand-soft">
                   <Image
                     src={photoUrl(path)}
                     alt={`${parcel.name}: photo ${i + 2}`}
@@ -148,9 +158,9 @@ export default async function ParcelPage({ params }: Props) {
                   </div>
                 ))}
             </dl>
-            {parcel.latitude != null && parcel.longitude != null ? (
+            {mapHref ? (
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${parcel.latitude},${parcel.longitude}`}
+                href={mapHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-sage-deep underline hover:text-gold-dark"
@@ -207,6 +217,18 @@ export default async function ParcelPage({ params }: Props) {
                     <>
                       <dt className="text-ink/70">Term</dt>
                       <dd className="text-right font-bold">{parcel.term_months} months</dd>
+                    </>
+                  ) : null}
+                  {parcel.doc_fee != null ? (
+                    <>
+                      <dt className="text-ink/70">Document fee</dt>
+                      <dd className="text-right font-bold">{formatMoney(parcel.doc_fee)}</dd>
+                    </>
+                  ) : null}
+                  {parcel.monthly_note_fee != null ? (
+                    <>
+                      <dt className="text-ink/70">Monthly note fee</dt>
+                      <dd className="text-right font-bold">{formatMoney(parcel.monthly_note_fee)}</dd>
                     </>
                   ) : null}
                   {parcel.interest_rate != null ? (

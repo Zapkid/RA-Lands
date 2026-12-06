@@ -5,11 +5,15 @@
 // Required environment variables (set in Vercel, never in the repo):
 //   SMTP2GO_API_KEY      SMTP2GO API key
 //   CONTACT_FROM_EMAIL   sender address verified in SMTP2GO
-//   CONTACT_TO_EMAIL     inbox that receives submissions
 // Optional:
+//   CONTACT_TO_EMAIL     inbox that receives submissions (default info@ralandinvestments.com)
 //   CONTACT_FROM_NAME    display name for the sender (default below)
 
-const SMTP2GO_URL = "https://api.smtp2go.com/v3/email/send";
+const SMTP2GO_URL = process.env.SMTP2GO_API_URL || "https://api.smtp2go.com/v3/email/send";
+
+// Every submission (contact form, property inquiries, Sell Your Land form and
+// mailing-list signups) is emailed here unless CONTACT_TO_EMAIL overrides it.
+const DEFAULT_TO_EMAIL = "info@ralandinvestments.com";
 
 const ROLES = ["Landowner", "Future builder", "Investor", "Other"];
 const SERVICES = ["Buyer", "Seller", "Want to find out more", "Other"];
@@ -144,9 +148,9 @@ export async function POST(request: Request) {
 
   const apiKey = process.env.SMTP2GO_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
-  const to = process.env.CONTACT_TO_EMAIL;
-  if (!apiKey || !from || !to) {
-    console.error("Forms are not configured: missing SMTP2GO_API_KEY, CONTACT_FROM_EMAIL or CONTACT_TO_EMAIL");
+  const to = process.env.CONTACT_TO_EMAIL || DEFAULT_TO_EMAIL;
+  if (!apiKey || !from) {
+    console.error("Forms are not configured: missing SMTP2GO_API_KEY or CONTACT_FROM_EMAIL");
     return Response.json({ ok: false, error: "Mail is not configured." }, { status: 500 });
   }
   const fromName = process.env.CONTACT_FROM_NAME || "RA Lands Website";

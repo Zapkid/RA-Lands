@@ -27,7 +27,7 @@ export function Header() {
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden xl:block">
+        <nav aria-label="Main" className="hidden min-[1360px]:block">
           <ul className="flex items-center">
             {NAV.map((item) => (
               <li key={item.href}>
@@ -46,7 +46,7 @@ export function Header() {
           </ul>
         </nav>
 
-        <div className="hidden items-center gap-4 xl:flex">
+        <div className="hidden items-center gap-4 min-[1360px]:flex">
           <a href={SITE.phoneHref} className="hidden items-center whitespace-nowrap 2xl:flex gap-2.5 text-sage-deep hover:text-gold-dark">
             <Phone className="h-6 w-6" aria-hidden="true" />
             <span className="leading-tight">
@@ -62,7 +62,7 @@ export function Header() {
 
         <button
           type="button"
-          className="rounded-md p-2 text-olive hover:bg-sage-pale xl:hidden"
+          className="rounded-md p-2 text-olive hover:bg-sage-pale min-[1360px]:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -73,7 +73,7 @@ export function Header() {
       </div>
 
       {open ? (
-        <nav id="mobile-menu" aria-label="Mobile" className="border-t border-line bg-white xl:hidden">
+        <nav id="mobile-menu" aria-label="Mobile" className="border-t border-line bg-white min-[1360px]:hidden">
           <ul className={`${container} flex flex-col py-2`}>
             {NAV.map((item) => (
               <li key={item.href}>

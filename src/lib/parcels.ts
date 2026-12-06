@@ -35,6 +35,14 @@ export type ParcelRow = {
   monthly_payment: number | null;
   term_months: number | null;
   interest_rate: number | null;
+  /** One-time document fee shown with the financing terms. */
+  doc_fee: number | null;
+  /** Monthly note (servicing) fee added to the payment. */
+  monthly_note_fee: number | null;
+  /** Annual property tax in USD. */
+  annual_property_tax: number | null;
+  /** Link to the lot on Google Maps (used when exact coordinates are not set). */
+  map_url: string | null;
   /** Published: visible on the public site. */
   is_active: boolean;
   sort_order: number;
@@ -48,6 +56,8 @@ export function parcelPath(code: string): string {
 }
 
 export function photoUrl(path: string): string {
+  // Photos shipped with the site live under /public and start with "/".
+  if (path.startsWith("/")) return path;
   return `${SUPABASE_URL}/storage/v1/object/public/${PARCEL_PHOTO_BUCKET}/${path
     .split("/")
     .map(encodeURIComponent)
@@ -62,6 +72,17 @@ const usd = new Intl.NumberFormat("en-US", {
 
 export function formatPrice(value: number): string {
   return usd.format(Number(value));
+}
+
+/** Money with cents only when needed, e.g. $12.62 or $160. */
+export function formatMoney(value: number): string {
+  const n = Number(value);
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 export function formatAcreage(value: number): string {

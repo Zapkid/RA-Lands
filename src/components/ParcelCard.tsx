@@ -26,7 +26,7 @@ export function ParcelCard({ parcel, index = 0 }: { parcel: ParcelRow; index?: n
 
   return (
     <article className="group relative flex w-full flex-col rounded-[10px] bg-sage-pale p-2.5 shadow-[0_0_10px_rgba(85,101,74,0.25)] transition-transform duration-200 focus-within:-translate-y-1 hover:-translate-y-1">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-sand-soft">
+      <div className="relative aspect-video overflow-hidden rounded-lg bg-sand-soft">
         {cover ? (
           <Image
             src={photoUrl(cover)}
