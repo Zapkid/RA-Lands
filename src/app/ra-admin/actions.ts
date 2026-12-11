@@ -78,10 +78,15 @@ export async function signOut() {
   revalidatePath("/ra-admin");
 }
 
-function revalidateSite() {
+// The pattern form ("/properties/[code]") does not refresh listing pages that were already
+// generated, so each listing's literal path (old and new code) is revalidated as well.
+function revalidateSite(codes: string[]) {
   revalidatePath("/");
   revalidatePath("/properties");
   revalidatePath("/properties/[code]", "page");
+  for (const code of new Set(codes.map((c) => c.toLowerCase()))) {
+    revalidatePath(`/properties/${encodeURIComponent(code)}`);
+  }
   revalidatePath("/sitemap.xml");
 }
 
@@ -90,12 +95,13 @@ type Result = { ok: true; parcels: ParcelRow[] } | { ok: false; error: string };
 async function run(fn: (rows: ParcelRow[]) => ParcelRow[] | Promise<ParcelRow[]>): Promise<Result> {
   try {
     await requireAdmin();
-    const next = await fn(await listParcels());
+    const before = await listParcels();
+    const next = await fn(before);
     // Keep display order contiguous.
     next.sort((a, b) => a.sort_order - b.sort_order);
     next.forEach((p, i) => (p.sort_order = i + 1));
     await saveParcels(next);
-    revalidateSite();
+    revalidateSite([...before, ...next].map((p) => p.code));
     return { ok: true, parcels: next };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Something went wrong." };
