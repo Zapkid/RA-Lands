@@ -13,7 +13,9 @@ import { SAMPLE_PARCELS, SEED_PARCELS } from "./sample-parcels";
  * public/dev-uploads/ instead. Until the first save the three Golden Valley
  * seed listings are served.
  */
-const JSON_PATH = "data/parcels.json";
+// Every save is written to a NEW pathname (data/parcels-<time>.json) and older versions are
+// deleted. A fresh URL can never be served stale by the Blob CDN, which overwrites would be.
+const JSON_PREFIX = "data/parcels-";
 const hasBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const DEV_FILE = path.join(process.cwd(), ".data", "parcels.json");
 const DEV_UPLOADS = path.join(process.cwd(), "public", "dev-uploads");
@@ -27,11 +29,10 @@ const sorted = (rows: ParcelRow[]) =>
 
 async function readRaw(): Promise<ParcelRow[] | null> {
   if (hasBlob()) {
-    const { blobs } = await list({ prefix: JSON_PATH, limit: 1 });
-    const found = blobs.find((b) => b.pathname === JSON_PATH);
-    if (!found) return null;
-    const url = `${found.url}?t=${Date.now()}`;
-    const res = await fetch(url, { cache: "no-store" });
+    const { blobs } = await list({ prefix: JSON_PREFIX });
+    const latest = blobs.sort((x, y) => y.pathname.localeCompare(x.pathname))[0];
+    if (!latest) return null;
+    const res = await fetch(latest.url); // immutable URL, safe to cache
     if (!res.ok) throw new Error(`Could not read listings (${res.status})`);
     return (await res.json()) as ParcelRow[];
   }
@@ -60,13 +61,20 @@ export async function saveParcels(rows: ParcelRow[]): Promise<void> {
   }
   const json = JSON.stringify(sorted(rows));
   if (hasBlob()) {
-    await put(JSON_PATH, json, {
+    const name = `${JSON_PREFIX}${String(Date.now()).padStart(15, "0")}.json`;
+    await put(name, json, {
       access: "public",
       contentType: "application/json",
       addRandomSuffix: false,
-      allowOverwrite: true,
-      cacheControlMaxAge: 60,
+      cacheControlMaxAge: 31536000,
     });
+    try {
+      const { blobs } = await list({ prefix: JSON_PREFIX });
+      const old = blobs.filter((b) => b.pathname !== name).map((b) => b.url);
+      if (old.length) await del(old);
+    } catch (err) {
+      console.error("Old listing versions not cleaned up", err);
+    }
     return;
   }
   await mkdir(path.dirname(DEV_FILE), { recursive: true });
