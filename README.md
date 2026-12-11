@@ -1,7 +1,7 @@
 # RA Lands
 
 Website for RA Land Investments LLC: land listings with financing details, plus independent land advisory.
-Built with Next.js (App Router), TypeScript and Tailwind CSS v4, Supabase for listings, and Vercel for hosting.
+Built with Next.js (App Router), TypeScript and Tailwind CSS v4, Vercel Blob for listings, and Vercel for hosting.
 
 ```bash
 npm install
@@ -10,9 +10,8 @@ npm run dev                  # http://localhost:3000
 npm run lint && npm run typecheck && npm run build
 ```
 
-Without Supabase variables, `npm run dev` shows six clearly labelled **sample listings** so the design can be
-reviewed. A production build shows no listings until Supabase is connected (set
-`NEXT_PUBLIC_USE_SAMPLE_PARCELS=1` to preview samples on a deployment).
+Until listings are saved in `/ra-admin` the site shows the three Golden Valley listings. Set
+`NEXT_PUBLIC_USE_SAMPLE_PARCELS=1` to preview six clearly labelled sample listings instead.
 
 ## Pages
 
@@ -29,51 +28,38 @@ reviewed. A production build shows no listings until Supabase is connected (set
 The owner adds, edits, publishes or hides, reorders and deletes listings, including photos, and sets each
 parcel's status (For Sale, Under Contract, Sold) and optional financing terms.
 
-- Sign-in is **Google only**, for the accounts in `ADMIN_EMAILS` (`src/lib/admin.ts`, currently
-  `revital.halevi@gmail.com` and `rowan.kendal@gmail.com`). Any other Google account, or any other sign-in method,
-  is refused by both the page and the database.
-- Data lives in `public.parcels` and the public `parcel-photos` storage bucket in Supabase.
-- Access is enforced in the database (row-level security via `public.is_admin()`), not just in the page, so the
-  publishable key is safe in the browser. **Keep the admin email list in `src/lib/admin.ts` and in the SQL
-  function in sync.**
+- Sign-in is **email + one-time code**. Only the addresses in `ADMIN_EMAILS` (`src/lib/admin.ts`, currently
+  `revital.halevi@gmail.com` and `rowan.kendal@gmail.com`) are sent a code; anyone else sees the same screen but
+  gets nothing and cannot sign in. Codes are 8 digits and valid for 10 minutes; a session lasts 7 days.
+- No database or auth service: login is stateless (signed cookies, `src/lib/auth.ts`), listings are one JSON file
+  and the photos in **Vercel Blob** (`src/lib/store.ts`). Until the first save the three Golden Valley listings
+  (RA-1001 to RA-1003, APN 209-11-005) are shown.
 - Saving revalidates the public pages immediately.
 
-### One-time Supabase setup (done by the client)
+### One-time setup (Vercel only, plus SMTP2GO for email)
 
-1. Create a Supabase project.
-2. In the SQL editor, run both files in `supabase/migrations`, in order: `20261116000000_parcels_and_photos.sql`,
-   then `20261206000000_listing_fees.sql` (adds document fee, monthly note fee, property tax and map link).
-3. Run `supabase/migrations/20261211000000_google_admin.sql` too (switches the admin gate to the two Google accounts).
-4. **Google sign-in** (see "Google sign-in setup" below), then **Authentication > URL Configuration**: set the Site
-   URL to the production domain and add `https://<domain>/auth/callback` (and the Vercel preview pattern if wanted)
-   as redirect URLs.
-5. **Settings > API**: copy the project URL and publishable key into `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel, then redeploy.
+1. **Blob store**: Vercel project > **Storage** > **Create** > **Blob** (public access), connect it to the
+   project. Vercel adds `BLOB_READ_WRITE_TOKEN` automatically.
+2. **Session secret**: add `ADMIN_SESSION_SECRET` = a random string of 32+ characters (for example
+   `openssl rand -base64 32`). Changing it signs everyone out.
+3. **Email for the codes**: the same SMTP2GO variables the forms use (`SMTP2GO_API_KEY`, `CONTACT_FROM_EMAIL`,
+   see "Forms"). The code email is sent from `CONTACT_FROM_EMAIL`.
+4. Redeploy, open `/ra-admin`, enter one of the two emails, type the code from the inbox.
+5. Recommended: in Vercel **Firewall > Rules** add a rate limit on `/ra-admin` (for example 10 requests a minute
+   per IP). The built-in throttle is per server instance only, and the code is stateless, so the firewall is the
+   real brake on guessing.
 
-### Google sign-in setup
+Local development needs none of this: without the variables, codes are printed in the terminal running
+`npm run dev`, and data goes to `.data/` and `public/dev-uploads/` (both git-ignored).
 
-1. Google Cloud Console (console.cloud.google.com): create or pick a project.
-2. **APIs & Services > OAuth consent screen**: user type External, app name "RA Lands Admin", support email, then
-   under **Test users** add both admin emails (or publish the app so it is not limited to test users).
-3. **Credentials > Create credentials > OAuth client ID**, type **Web application**. Under **Authorized redirect
-   URIs** add `https://<your-project-ref>.supabase.co/auth/v1/callback` (copy it from Supabase: Authentication >
-   Providers > Google). Copy the Client ID and Client secret.
-4. Supabase **Authentication > Providers > Google**: enable it, paste the Client ID and secret, save.
-5. Supabase **Authentication > Providers**: turn **Email** off, so Google is the only way in.
-6. Open `/ra-admin` and click **Sign in with Google** with one of the two accounts.
-
-### Loading the first listings
-
-`supabase/seeds/golden-valley-209-11-005.sql` publishes APN 209-11-005 (2.06 acres, Golden Valley, AZ) as three
-listings, RA-1001 to RA-1003, using the photos in `public/listings/golden-valley-209-11-005`. Run it once in the
-SQL editor after the migrations (re-running does nothing). Edit, reorder, unpublish or delete them later in
-`/ra-admin`; replace the copies with real, different lots as they come in.
+Edit, reorder, unpublish or delete the Golden Valley listings in `/ra-admin`; replace the copies with real,
+different lots as they come in.
 
 ## Forms
 
 The contact form, property inquiries, Sell Your Land form and mailing-list signups all post to `/api/contact`, which
 validates the input (honeypot field, length limits, header-injection safe, light per-IP throttle) and emails it to
-`info@ralandinvestments.com` (override with `CONTACT_TO_EMAIL`). Nothing is stored and **Supabase is not involved**.
+`info@ralandinvestments.com` (override with `CONTACT_TO_EMAIL`). Nothing is stored.
 Replies go straight to the visitor (Reply-To).
 
 Two ways to deliver the email:
@@ -86,8 +72,8 @@ Two ways to deliver the email:
 
 ## Good practices in place
 
-- Security headers and a static CSP in `next.config.ts` (the only outside origin is the Supabase project).
-- Public pages set no cookies and load no third-party scripts; the proxy only touches `/ra-admin`.
+- Security headers and a static CSP in `next.config.ts` (the only outside image origin is Vercel Blob).
+- Public pages set no cookies and load no third-party scripts; only `/ra-admin` sets cookies.
 - Static generation with on-demand revalidation, sitemap (includes parcels), robots, canonical URLs, Open Graph,
   JSON-LD (organization, FAQ, product offers).
 - Accessibility: skip link, landmarks, labelled form controls, visible focus, reduced-motion support, keyboard

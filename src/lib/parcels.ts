@@ -1,5 +1,3 @@
-import { PARCEL_PHOTO_BUCKET, SUPABASE_URL } from "./supabase/config";
-
 export type ParcelStatus = "for_sale" | "under_contract" | "sold";
 
 export const STATUS_LABEL: Record<ParcelStatus, string> = {
@@ -8,7 +6,7 @@ export const STATUS_LABEL: Record<ParcelStatus, string> = {
   sold: "Sold",
 };
 
-/** Row shape of public.parcels. */
+/** One listing, as stored in the listings file. */
 export type ParcelRow = {
   id: string;
   code: string;
@@ -28,7 +26,7 @@ export type ParcelRow = {
   road_access: string | null;
   latitude: number | null;
   longitude: number | null;
-  /** Storage paths inside the parcel-photos bucket; the first is the cover. */
+  /** Photo URLs or bundled "/" paths; the first is the cover. */
   photos: string[];
   financing_available: boolean;
   down_payment: number | null;
@@ -55,13 +53,9 @@ export function parcelPath(code: string): string {
   return `/properties/${encodeURIComponent(code.toLowerCase())}`;
 }
 
+/** Photos are bundled files ("/...") or full Vercel Blob URLs. */
 export function photoUrl(path: string): string {
-  // Photos shipped with the site live under /public and start with "/".
-  if (path.startsWith("/")) return path;
-  return `${SUPABASE_URL}/storage/v1/object/public/${PARCEL_PHOTO_BUCKET}/${path
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/")}`;
+  return path;
 }
 
 const usd = new Intl.NumberFormat("en-US", {

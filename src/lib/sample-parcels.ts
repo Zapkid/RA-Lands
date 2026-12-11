@@ -1,9 +1,8 @@
 import type { ParcelRow } from "./parcels";
 
 /**
- * Sample listings used only while Supabase is not configured in development
- * (or when NEXT_PUBLIC_USE_SAMPLE_PARCELS=1), so the design can be reviewed
- * before the database exists. They are fictional and tagged "Sample listing".
+ * Sample listings used only when NEXT_PUBLIC_USE_SAMPLE_PARCELS=1, so the
+ * design can be reviewed. They are fictional and tagged "Sample listing".
  */
 const base = {
   address: null,
@@ -157,3 +156,39 @@ export const SAMPLE_PARCELS: ParcelRow[] = [
     sort_order: 6,
   },
 ];
+
+/** Shown until the first save in /ra-admin: APN 209-11-005 as three listings. */
+const golden = {
+  ...base,
+  status: "for_sale" as const,
+  name: "2.06 Acres in Golden Valley, AZ: $100 Down",
+  state: "AZ",
+  county: "Mohave County",
+  address: "Sheldon Dr, Golden Valley, AZ",
+  apn: "209-11-005",
+  acreage: 2.06,
+  price: 6500,
+  description:
+    "2.06 acres of open desert land in Golden Valley, Mohave County, Arizona (APN 209-11-005), on Sheldon Dr. The property is about 17.5 miles (23 minutes) from Kingman by road, with Interstate 40 nearby, and has wide mountain views.\n\nBuy for cash at $6,500, or start with $100 down and make 60 monthly payments of $160. Purchases through our owner-financing plan include a 60-day money-back guarantee. All terms are stated in the purchase agreement before you sign.",
+  badges: ["$100 Down", "60-Day Guarantee"],
+  zoning: null,
+  utilities: null,
+  road_access: "Sheldon Dr",
+  photos: [1, 2, 3, 4, 5].map((n) => `/listings/golden-valley-209-11-005/${n}.jpg`),
+  financing_available: true,
+  down_payment: 100,
+  monthly_payment: 160,
+  term_months: 60,
+  interest_rate: null,
+  doc_fee: 120,
+  monthly_note_fee: 10,
+  annual_property_tax: 12.62,
+  map_url: "https://maps.app.goo.gl/423xe4PgKnricwVz7",
+};
+
+export const SEED_PARCELS: ParcelRow[] = [1, 2, 3].map((n) => ({
+  ...golden,
+  id: `seed-golden-valley-${n}`,
+  code: `RA-100${n}`,
+  sort_order: n,
+}));

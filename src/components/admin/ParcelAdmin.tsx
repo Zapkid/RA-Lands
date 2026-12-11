@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { clsx } from "clsx";
 import {
   ArrowDown,
@@ -17,7 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { revalidateListings } from "@/app/ra-admin/actions";
+import { deleteParcel, moveParcel, saveParcel, setParcelActive, signOut } from "@/app/ra-admin/actions";
 import { Logo } from "@/components/Logo";
 import {
   estimateMonthly,
@@ -29,8 +29,6 @@ import {
   type ParcelRow,
   type ParcelStatus,
 } from "@/lib/parcels";
-import { PARCEL_PHOTO_BUCKET } from "@/lib/supabase/config";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Draft = {
   id: string;
@@ -175,8 +173,15 @@ const STATUS_BADGE: Record<ParcelStatus, string> = {
   sold: "bg-copper text-white",
 };
 
-export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelRow[]; email: string }) {
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+export function ParcelAdmin({
+  initialParcels,
+  email,
+  canSave,
+}: {
+  initialParcels: ParcelRow[];
+  email: string;
+  canSave: boolean;
+}) {
   const [parcels, setParcels] = useState(initialParcels);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [removedPhotos, setRemovedPhotos] = useState<string[]>([]);
@@ -193,10 +198,14 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
     return [p.code, p.name, p.county, p.state, p.apn ?? ""].some((v) => v.toLowerCase().includes(q));
   });
 
-  async function refresh() {
-    const { data, error } = await supabase.from("parcels").select("*").order("sort_order").order("created_at");
-    if (!error && data) setParcels(data as ParcelRow[]);
-    await revalidateListings();
+  /** Applies a server action's result: updates the list or shows the error. */
+  function apply(result: { ok: true; parcels: ParcelRow[] } | { ok: false; error: string }): boolean {
+    if (!result.ok) {
+      fail(result.error);
+      return false;
+    }
+    setParcels(result.parcels);
+    return true;
   }
 
   function fail(text: string) {
@@ -285,16 +294,8 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
       sort_order: draft.sort_order,
     };
 
-    const { error } = draft.isNew
-      ? await supabase.from("parcels").insert(row)
-      : await supabase.from("parcels").update(row).eq("id", draft.id);
-    if (error) {
-      return fail(error.code === "23505" ? "Another listing already uses that code." : error.message);
-    }
-    if (removedPhotos.length) {
-      await supabase.storage.from(PARCEL_PHOTO_BUCKET).remove(removedPhotos.filter((p) => !p.startsWith("/")));
-    }
-    await refresh();
+    const result = await saveParcel(row, removedPhotos);
+    if (!apply(result)) return;
     setBusy(null);
     edit(null);
     setMessage({ kind: "ok", text: `Saved ${row.name}.` });
@@ -306,15 +307,16 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
     const added: string[] = [];
     for (const file of Array.from(files)) {
       const { blob, ext } = await preparePhoto(file);
-      const path = `${draft.id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage
-        .from(PARCEL_PHOTO_BUCKET)
-        .upload(path, blob, { contentType: blob.type || file.type, cacheControl: "31536000" });
-      if (error) {
+      const body = new FormData();
+      body.append("file", new File([blob], `photo.${ext}`, { type: blob.type || file.type }));
+      body.append("parcelId", draft.id);
+      const res = await fetch("/ra-admin/upload", { method: "POST", body });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
         setDraft((d) => (d ? { ...d, photos: [...d.photos, ...added] } : d));
-        return fail(`Couldn't upload ${file.name}: ${error.message}`);
+        return fail(`Couldn't upload ${file.name}: ${data.error ?? "upload failed"}`);
       }
-      added.push(path);
+      added.push(data.url);
     }
     setDraft((d) => (d ? { ...d, photos: [...d.photos, ...added] } : d));
     setBusy(null);
@@ -331,38 +333,20 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
 
   async function toggleActive(p: ParcelRow) {
     setBusy(p.id);
-    const { error } = await supabase.from("parcels").update({ is_active: !p.is_active }).eq("id", p.id);
-    if (error) return fail(error.message);
-    await refresh();
+    apply(await setParcelActive(p.id, !p.is_active));
     setBusy(null);
   }
 
   async function move(p: ParcelRow, delta: -1 | 1) {
-    const index = parcels.findIndex((x) => x.id === p.id);
-    const other = index + delta;
-    if (index < 0 || other < 0 || other >= parcels.length) return;
     setBusy(p.id);
-    // Renumber the whole list so ties from equal sort_order values resolve.
-    const reordered = [...parcels];
-    [reordered[index], reordered[other]] = [reordered[other], reordered[index]];
-    for (const [i, row] of reordered.entries()) {
-      if (row.sort_order !== i + 1) {
-        const { error } = await supabase.from("parcels").update({ sort_order: i + 1 }).eq("id", row.id);
-        if (error) return fail(error.message);
-      }
-    }
-    await refresh();
+    apply(await moveParcel(p.id, delta));
     setBusy(null);
   }
 
   async function remove(p: ParcelRow) {
     if (!window.confirm(`Delete ${p.name} (${p.code})? This also deletes its photos.`)) return;
     setBusy(p.id);
-    const { error } = await supabase.from("parcels").delete().eq("id", p.id);
-    if (error) return fail(error.message);
-    const stored = p.photos.filter((path) => !path.startsWith("/"));
-    if (stored.length) await supabase.storage.from(PARCEL_PHOTO_BUCKET).remove(stored);
-    await refresh();
+    if (!apply(await deleteParcel(p.id))) return;
     setBusy(null);
     setMessage({ kind: "ok", text: `Deleted ${p.name}.` });
   }
@@ -405,7 +389,7 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
             <a href="/properties" target="_blank" rel="noopener noreferrer" className="font-bold text-gold-dark hover:underline">
               View site
             </a>
-            <form action="/auth/signout" method="post">
+            <form action={signOut}>
               <button className="rounded-md border border-olive/40 px-4 py-2 font-bold text-olive hover:bg-olive hover:text-white">
                 Sign out
               </button>
@@ -415,6 +399,12 @@ export function ParcelAdmin({ initialParcels, email }: { initialParcels: ParcelR
       </header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-5 px-6 py-8">
+        {!canSave ? (
+          <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+            Saving is switched off: no Vercel Blob store is connected to this project yet. In Vercel go to Storage,
+            create a Blob store and connect it to the project, then redeploy.
+          </p>
+        ) : null}
         {message ? (
           <p
             role={message.kind === "error" ? "alert" : "status"}

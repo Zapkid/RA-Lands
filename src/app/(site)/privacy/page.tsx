@@ -44,7 +44,7 @@ export default function PrivacyPage() {
 
           <h2>Service providers</h2>
           <ul>
-            <li>Supabase hosts our listing data and property photos.</li>
+            <li>Vercel hosts our listing data and property photos.</li>
             <li>Our email provider delivers form submissions to us.</li>
             <li>Vercel hosts the website.</li>
             <li>Property pages may link to Google Maps; following that link is governed by Google&apos;s policies.</li>
