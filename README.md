@@ -29,8 +29,9 @@ reviewed. A production build shows no listings until Supabase is connected (set
 The owner adds, edits, publishes or hides, reorders and deletes listings, including photos, and sets each
 parcel's status (For Sale, Under Contract, Sold) and optional financing terms.
 
-- Sign-in is a one-time code emailed to an address in `ADMIN_EMAILS` (`src/lib/admin.ts`, currently
-  `revital.halevi@gmail.com`). Codes are never sent to any other address.
+- Sign-in is **Google only**, for the accounts in `ADMIN_EMAILS` (`src/lib/admin.ts`, currently
+  `revital.halevi@gmail.com` and `rowan.kendal@gmail.com`). Any other Google account, or any other sign-in method,
+  is refused by both the page and the database.
 - Data lives in `public.parcels` and the public `parcel-photos` storage bucket in Supabase.
 - Access is enforced in the database (row-level security via `public.is_admin()`), not just in the page, so the
   publishable key is safe in the browser. **Keep the admin email list in `src/lib/admin.ts` and in the SQL
@@ -42,14 +43,24 @@ parcel's status (For Sale, Under Contract, Sold) and optional financing terms.
 1. Create a Supabase project.
 2. In the SQL editor, run both files in `supabase/migrations`, in order: `20261116000000_parcels_and_photos.sql`,
    then `20261206000000_listing_fees.sql` (adds document fee, monthly note fee, property tax and map link).
-3. **Authentication > Emails**: edit the **Magic Link** template so the email shows the code, e.g.
-   `<p>Your sign-in code: <strong>{{ .Token }}</strong></p>`. (The default only has a link.)
-4. **Authentication > URL Configuration**: set the Site URL to the production domain and add
-   `https://<domain>/auth/callback` (and the Vercel preview pattern if wanted) as redirect URLs.
+3. Run `supabase/migrations/20261211000000_google_admin.sql` too (switches the admin gate to the two Google accounts).
+4. **Google sign-in** (see "Google sign-in setup" below), then **Authentication > URL Configuration**: set the Site
+   URL to the production domain and add `https://<domain>/auth/callback` (and the Vercel preview pattern if wanted)
+   as redirect URLs.
 5. **Settings > API**: copy the project URL and publishable key into `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel, then redeploy.
-6. Optional but recommended: set up custom SMTP in Supabase (Authentication > Emails) so sign-in codes are not
-   limited by the built-in sender's low hourly cap.
+
+### Google sign-in setup
+
+1. Google Cloud Console (console.cloud.google.com): create or pick a project.
+2. **APIs & Services > OAuth consent screen**: user type External, app name "RA Lands Admin", support email, then
+   under **Test users** add both admin emails (or publish the app so it is not limited to test users).
+3. **Credentials > Create credentials > OAuth client ID**, type **Web application**. Under **Authorized redirect
+   URIs** add `https://<your-project-ref>.supabase.co/auth/v1/callback` (copy it from Supabase: Authentication >
+   Providers > Google). Copy the Client ID and Client secret.
+4. Supabase **Authentication > Providers > Google**: enable it, paste the Client ID and secret, save.
+5. Supabase **Authentication > Providers**: turn **Email** off, so Google is the only way in.
+6. Open `/ra-admin` and click **Sign in with Google** with one of the two accounts.
 
 ### Loading the first listings
 
@@ -60,12 +71,18 @@ SQL editor after the migrations (re-running does nothing). Edit, reorder, unpubl
 
 ## Forms
 
-The consultation form, property inquiries and the Sell My Land form all post to `/api/contact`, which validates the
-input (honeypot field, length limits, header-injection safe, light per-IP throttle) and emails it through the
-SMTP2GO API. Nothing is stored. Set `SMTP2GO_API_KEY`, `CONTACT_FROM_EMAIL` (verified sender) and
-`CONTACT_TO_EMAIL` in Vercel. Everything (contact form, property inquiries, Sell Your Land, mailing-list signups)
-is delivered to `info@ralandinvestments.com` unless `CONTACT_TO_EMAIL` says otherwise; `CONTACT_FROM_EMAIL` must be an address
-on a sender domain verified in SMTP2GO (for example `noreply@ralandinvestments.com`). Replies go straight to the visitor (Reply-To).
+The contact form, property inquiries, Sell Your Land form and mailing-list signups all post to `/api/contact`, which
+validates the input (honeypot field, length limits, header-injection safe, light per-IP throttle) and emails it to
+`info@ralandinvestments.com` (override with `CONTACT_TO_EMAIL`). Nothing is stored and **Supabase is not involved**.
+Replies go straight to the visitor (Reply-To).
+
+Two ways to deliver the email:
+
+- **SMTP2GO (recommended, reliable):** set `SMTP2GO_API_KEY` and `CONTACT_FROM_EMAIL` in Vercel and redeploy.
+  `CONTACT_FROM_EMAIL` must be on a sender domain verified in SMTP2GO, e.g. `noreply@ralandinvestments.com`.
+- **No setup (fallback):** with no SMTP2GO variables the route relays through FormSubmit. The first submission
+  makes FormSubmit email `info@ralandinvestments.com` an activation link; click it once and later submissions
+  arrive normally. Delivery depends on that third party, so use SMTP2GO for production.
 
 ## Good practices in place
 

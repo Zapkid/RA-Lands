@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
 import { ParcelAdmin } from "@/components/admin/ParcelAdmin";
-import { EmailCodeLogin } from "@/components/admin/EmailCodeLogin";
+import { GoogleSignIn } from "@/components/admin/GoogleSignIn";
 import { isAdminUser } from "@/lib/admin";
 import type { ParcelRow } from "@/lib/parcels";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -58,13 +58,13 @@ export default async function AdminPage({
           </>
         ) : (
           <>
-            <p className="max-w-sm text-ink/85">Sign in with a one-time code sent to your email.</p>
+            <p className="max-w-sm text-ink/85">Sign in with an authorized Google account.</p>
             {error ? (
               <p role="alert" className="text-sm font-semibold text-red-700">
-                Sign-in didn&apos;t complete. Please try again.
+                Sign-in didn&apos;t complete. Please try again with an authorized Google account.
               </p>
             ) : null}
-            <EmailCodeLogin />
+            <GoogleSignIn />
           </>
         )}
       </div>

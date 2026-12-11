@@ -150,8 +150,10 @@ export async function POST(request: Request) {
   const from = process.env.CONTACT_FROM_EMAIL;
   const to = process.env.CONTACT_TO_EMAIL || DEFAULT_TO_EMAIL;
   if (!apiKey || !from) {
-    console.error("Forms are not configured: missing SMTP2GO_API_KEY or CONTACT_FROM_EMAIL");
-    return Response.json({ ok: false, error: "Mail is not configured." }, { status: 500 });
+    // No SMTP2GO credentials: use the account-free FormSubmit relay instead,
+    // so the forms still reach the inbox. See README ("Forms").
+    console.warn("SMTP2GO is not configured; sending through FormSubmit.");
+    return sendViaFormSubmit({ to, subject, rows, message, email, name: replyName });
   }
   const fromName = process.env.CONTACT_FROM_NAME || "RA Lands Website";
 
@@ -188,6 +190,48 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   } catch (err) {
     console.error("SMTP2GO request error", err);
+    return Response.json({ ok: false, error: "Could not send message." }, { status: 502 });
+  }
+}
+
+/**
+ * Fallback with no account or API key: FormSubmit (formsubmit.co) emails the
+ * submission to `to`. The first submission makes FormSubmit email that inbox
+ * an activation link; click it once and later submissions arrive normally.
+ */
+async function sendViaFormSubmit(args: {
+  to: string;
+  subject: string;
+  rows: [string, string][];
+  message: string;
+  email: string;
+  name: string;
+}) {
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL || "https://ralands.com").replace(/\/$/, "");
+  const fields: Record<string, string> = {};
+  for (const [k, v] of args.rows) fields[k] = v;
+  if (args.message) fields["Message"] = args.message;
+  try {
+    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(args.to)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", Origin: origin, Referer: `${origin}/` },
+      body: JSON.stringify({
+        ...fields,
+        name: args.name || "Subscriber",
+        email: args.email,
+        _subject: args.subject,
+        _template: "table",
+        _captcha: "false",
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !(data?.success === true || data?.success === "true")) {
+      console.error("FormSubmit send failed", res.status, JSON.stringify(data));
+      return Response.json({ ok: false, error: "Could not send message." }, { status: 502 });
+    }
+    return Response.json({ ok: true });
+  } catch (err) {
+    console.error("FormSubmit request error", err);
     return Response.json({ ok: false, error: "Could not send message." }, { status: 502 });
   }
 }
