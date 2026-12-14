@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AdminGuide } from "./AdminGuide";
 import { clsx } from "clsx";
 import {
   ArrowDown,
@@ -428,6 +429,8 @@ export function ParcelAdmin({
             {message.text}
           </p>
         ) : null}
+
+        <AdminGuide />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ink/80">
