@@ -41,6 +41,10 @@ export type ParcelRow = {
   annual_property_tax: number | null;
   /** Link to the lot on Google Maps (used when exact coordinates are not set). */
   map_url: string | null;
+  /** Payment page link (e.g. document prep fee); the button is hidden when empty. */
+  payment_url?: string | null;
+  /** Label for the payment button; defaults to "Document prep payment". */
+  payment_button_text?: string | null;
   /** Published: visible on the public site. */
   is_active: boolean;
   sort_order: number;

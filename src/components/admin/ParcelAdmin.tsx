@@ -59,6 +59,8 @@ type Draft = {
   monthly_note_fee: string;
   annual_property_tax: string;
   map_url: string;
+  payment_url: string;
+  payment_button_text: string;
   photos: string[];
   sort_order: number;
 };
@@ -97,6 +99,8 @@ function toDraft(p: ParcelRow): Draft {
     monthly_note_fee: str(p.monthly_note_fee),
     annual_property_tax: str(p.annual_property_tax),
     map_url: p.map_url ?? "",
+    payment_url: p.payment_url ?? "",
+    payment_button_text: p.payment_button_text ?? "",
     photos: p.photos,
     sort_order: p.sort_order,
   };
@@ -132,6 +136,8 @@ function emptyDraft(sortOrder: number): Draft {
     monthly_note_fee: "",
     annual_property_tax: "",
     map_url: "",
+    payment_url: "",
+    payment_button_text: "",
     photos: [],
     sort_order: sortOrder,
   };
@@ -248,6 +254,10 @@ export function ParcelAdmin({
     if (mapUrl !== null && !/^https:\/\//i.test(mapUrl)) {
       return fail("The Google Maps link must start with https://");
     }
+    const paymentUrl = optional(draft.payment_url);
+    if (paymentUrl !== null && !/^https:\/\//i.test(paymentUrl)) {
+      return fail("The payment link must start with https://");
+    }
     if ([down, monthly, term, apr].some((n) => n !== null && Number.isNaN(n))) {
       return fail("Financing fields must be numbers.");
     }
@@ -290,6 +300,8 @@ export function ParcelAdmin({
       monthly_note_fee: noteFee,
       annual_property_tax: tax,
       map_url: mapUrl,
+      payment_url: paymentUrl,
+      payment_button_text: optional(draft.payment_button_text),
       photos: draft.photos,
       sort_order: draft.sort_order,
     };
@@ -659,6 +671,24 @@ export function ParcelAdmin({
                 <div />
                 <Input label="Latitude" type="number" step="any" {...field("latitude")} />
                 <Input label="Longitude" type="number" step="any" {...field("longitude")} />
+              </Section>
+
+              <Section title="Payment button (optional)">
+                <Input
+                  label="Payment link"
+                  wide
+                  placeholder="https://secure.geekpay.io/to/..."
+                  hint="Shows a button on this property's page that opens this link. Leave empty for no button"
+                  {...field("payment_url")}
+                />
+                <Input
+                  label="Button text"
+                  wide
+                  placeholder="Document prep payment"
+                  hint="Leave empty to use “Document prep payment”"
+                  maxLength={60}
+                  {...field("payment_button_text")}
+                />
               </Section>
 
               <Section title="Details">
