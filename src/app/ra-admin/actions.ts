@@ -117,6 +117,9 @@ export async function saveParcel(input: ParcelInput, removedPhotos: string[]): P
     if (rows.some((r) => r.id !== input.id && r.code.toLowerCase() === code.toLowerCase())) {
       throw new Error("Another listing already uses that code.");
     }
+    if (input.payment_url && !/^https:\/\//i.test(input.payment_url)) {
+      throw new Error("The payment link must start with https://");
+    }
     const now = new Date().toISOString();
     const existing = rows.find((r) => r.id === input.id);
     if (existing) {

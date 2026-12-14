@@ -21,9 +21,6 @@ import { SITE } from "@/lib/site";
 
 export const revalidate = 3600;
 
-const DOC_PREP_PAYMENT_URL =
-  "https://secure.geekpay.io/to/ra-land-investments-llc/down-payment-doc-fee-apn-245-17-212-2";
-
 type Props = { params: Promise<{ code: string }> };
 
 export async function generateStaticParams() {
@@ -217,14 +214,14 @@ export default async function ParcelPage({ params }: Props) {
               </div>
             ) : null}
 
-            {!sold ? (
+            {!sold && parcel.payment_url ? (
               <a
-                href={DOC_PREP_PAYMENT_URL}
+                href={parcel.payment_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${btnGold} mt-5 w-full`}
               >
-                Document prep payment
+                {parcel.payment_button_text?.trim() || "Document prep payment"}
                 <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
