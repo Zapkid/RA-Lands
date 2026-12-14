@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { clsx } from "clsx";
 import { ContactForm } from "@/components/ContactForm";
 import { PhotoGallery } from "@/components/PhotoGallery";
-import { container } from "@/components/ui";
+import { btnGold, container } from "@/components/ui";
 import { getParcelByCode, getPublishedParcels } from "@/lib/parcels-data";
 import {
   formatAcreage,
@@ -20,6 +20,9 @@ import {
 import { SITE } from "@/lib/site";
 
 export const revalidate = 3600;
+
+const DOC_PREP_PAYMENT_URL =
+  "https://secure.geekpay.io/to/ra-land-investments-llc/down-payment-doc-fee-apn-245-17-212-2";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -212,6 +215,19 @@ export default async function ParcelPage({ params }: Props) {
                   Terms are shown for illustration. Final terms are set out in the written purchase agreement.
                 </p>
               </div>
+            ) : null}
+
+            {!sold ? (
+              <a
+                href={DOC_PREP_PAYMENT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${btnGold} mt-5 w-full`}
+              >
+                Document prep payment
+                <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
             ) : null}
           </div>
 
