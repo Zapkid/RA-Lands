@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { clsx } from "clsx";
 import { ContactForm } from "@/components/ContactForm";
-import { LandscapeArt } from "@/components/LandscapeArt";
+import { PhotoGallery } from "@/components/PhotoGallery";
 import { container } from "@/components/ui";
 import { getParcelByCode, getPublishedParcels } from "@/lib/parcels-data";
 import {
@@ -58,7 +57,6 @@ export default async function ParcelPage({ params }: Props) {
   const parcel = await getParcelByCode(decodeURIComponent(code));
   if (!parcel) notFound();
 
-  const [cover, ...rest] = parcel.photos;
   const sold = parcel.status === "sold";
   const facts: [string, string | null][] = [
     ["Listing code", parcel.code],
@@ -105,35 +103,7 @@ export default async function ParcelPage({ params }: Props) {
 
       <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
         <div>
-          <div className="relative aspect-video overflow-hidden rounded-xl bg-sand-soft">
-            {cover ? (
-              <Image
-                src={photoUrl(cover)}
-                alt={`${parcel.name}: main photo`}
-                fill
-                priority
-                sizes="(min-width: 1024px) 700px, 100vw"
-                className="object-cover"
-              />
-            ) : (
-              <LandscapeArt variant={0} className="h-full w-full" />
-            )}
-          </div>
-          {rest.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {rest.map((path, i) => (
-                <li key={path} className="relative aspect-video overflow-hidden rounded-lg bg-sand-soft">
-                  <Image
-                    src={photoUrl(path)}
-                    alt={`${parcel.name}: photo ${i + 2}`}
-                    fill
-                    sizes="(min-width: 640px) 170px, 33vw"
-                    className="object-cover"
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <PhotoGallery photos={parcel.photos.map(photoUrl)} name={parcel.name} />
 
           {parcel.description ? (
             <section className="mt-10" aria-labelledby="about-heading">
