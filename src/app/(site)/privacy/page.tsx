@@ -23,7 +23,11 @@ export default function PrivacyPage() {
             <a className="font-bold text-sage-deep underline" href={`mailto:${SITE.email}`}>
               {SITE.email}
             </a>{" "}
-            or {SITE.phone}.
+            or{" "}
+            <a className="font-bold text-sage-deep underline" href={`mailto:${SITE.salesEmail}`}>
+              {SITE.salesEmail}
+            </a>
+            , or call {SITE.phone}.
           </p>
 
           <h2>Information we collect</h2>
