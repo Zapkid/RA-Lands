@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 import { SITE } from "@/lib/site";
 
@@ -50,8 +51,8 @@ const organizationJsonLd = {
   name: SITE.name,
   url: SITE.url,
   logo: `${SITE.url}/logo.jpg`,
-  email: SITE.email,
-  telephone: "+1-984-368-5554",
+  email: [SITE.email, SITE.salesEmail],
+  telephone: "+1-325-326-5761",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -59,6 +60,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${sans.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         {children}
+        <Script
+          src="https://widgets.leadconnectorhq.com/loader.js"
+          data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js"
+          data-widget-id="6b20bf652e85d99b10340ff0"
+          strategy="afterInteractive"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}

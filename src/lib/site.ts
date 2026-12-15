@@ -4,9 +4,10 @@ export const SITE = {
   shortName: "RA Lands",
   tagline: "Every piece of land has potential. We help you unlock it.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "https://ralands.com").replace(/\/$/, ""),
-  phone: "984-368-5554",
-  phoneHref: "tel:+19843685554",
+  phone: "+1 325-326-5761",
+  phoneHref: "tel:+13253265761",
   email: "info@ralandinvestments.com",
+  salesEmail: "sales.ralands@gmail.com",
 } as const;
 
 export const NAV = [

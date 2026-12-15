@@ -51,6 +51,12 @@ export function Footer() {
                   </a>
                 </li>
                 <li>
+                  <a href={`mailto:${SITE.salesEmail}`} className="inline-flex items-center gap-2 text-[17px] break-words hover:text-sand">
+                    <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {SITE.salesEmail}
+                  </a>
+                </li>
+                <li>
                   <a href={SITE.phoneHref} className="inline-flex items-center gap-2 hover:text-sand">
                     <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                     {SITE.phone}

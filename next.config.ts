@@ -2,14 +2,18 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Chat widget (LeadConnector / GoHighLevel) loads scripts, styles, images and a socket from these hosts.
+const chatHosts = "https://*.leadconnectorhq.com https://*.msgsndr.com";
+
 // Static CSP (no per-request nonce) so pages stay statically generated.
 const contentSecurityPolicy = [
   `default-src 'self'`,
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  `style-src 'self' 'unsafe-inline'`,
-  `img-src 'self' data: blob: https://*.public.blob.vercel-storage.com`,
-  `font-src 'self' data:`,
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${chatHosts}`,
+  `style-src 'self' 'unsafe-inline' ${chatHosts}`,
+  `img-src 'self' data: blob: https://*.public.blob.vercel-storage.com ${chatHosts} https://storage.googleapis.com`,
+  `font-src 'self' data: ${chatHosts} https://fonts.gstatic.com`,
+  `connect-src 'self'${isDev ? " ws:" : ""} ${chatHosts} wss://*.leadconnectorhq.com wss://*.msgsndr.com`,
+  `frame-src ${chatHosts}`,
   `object-src 'none'`,
   `base-uri 'self'`,
   `form-action 'self'`,

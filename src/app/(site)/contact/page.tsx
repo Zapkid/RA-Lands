@@ -45,6 +45,17 @@ export default function ContactPage() {
                   {SITE.email}
                 </a>
               </li>
+              <li>
+                <a
+                  href={`mailto:${SITE.salesEmail}`}
+                  className="flex items-center gap-3 font-bold break-all text-navy hover:text-gold-dark"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-pale text-sage-deep">
+                    <Mail className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  {SITE.salesEmail}
+                </a>
+              </li>
             </ul>
           </div>
           <div className="rounded-xl bg-sage-pale p-6 sm:p-8">
